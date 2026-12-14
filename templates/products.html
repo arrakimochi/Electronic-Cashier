@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% block title %}Produk - ElectroPOS{% endblock %}
+{% block page_title %}Manajemen Produk{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <form class="d-flex gap-2" method="GET">
+    <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm"
+           placeholder="Cari produk..." style="min-width:200px">
+    <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
+      <option value="name_asc" {% if sort=='name_asc' %}selected{% endif %}>Nama A-Z</option>
+      <option value="name_desc" {% if sort=='name_desc' %}selected{% endif %}>Nama Z-A</option>
+      <option value="price_asc" {% if sort=='price_asc' %}selected{% endif %}>Harga Termurah</option>
+      <option value="price_desc" {% if sort=='price_desc' %}selected{% endif %}>Harga Tertinggi</option>
+      <option value="brand" {% if sort=='brand' %}selected{% endif %}>Brand</option>
+      <option value="category" {% if sort=='category' %}selected{% endif %}>Kategori</option>
+      <option value="flash_sale" {% if sort=='flash_sale' %}selected{% endif %}>Flash Sale</option>
+      <option value="discount" {% if sort=='discount' %}selected{% endif %}>Diskon Terbesar</option>
+    </select>
+    <button class="btn btn-sm btn-primary"><i class="fas fa-search"></i></button>
+  </form>
+  <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addProductModal">
+    <i class="fas fa-plus"></i> Tambah Produk
+  </button>
+</div>
+
+<div class="row g-3">
+  {% for p in products %}
+  <div class="col-md-6 col-lg-4 col-xl-3">
+    <div class="product-card">
+      <div class="product-img">
+        {% if p.image %}
+      <img src="{{ url_for('static', filename='images/' + p.image) }}" alt="{{ p.name }}">
+        {% else %}
+          <img src="https://picsum.photos/seed/product{{ p.id }}/400/300" 
+              alt="{{ p.name }}" loading="lazy">
+        {% endif %}
+        {% if p.is_flash_active %}
+          <span class="badge-flash">FLASH SALE</span>
+        {% endif %}
+        {% if p.discount_percent > 0 %}
+          <span class="badge-discount">-{{ p.discount_percent|int }}%</span>
+        {% endif %}
+      </div>
+      <div class="product-body">
+        <div class="d-flex justify-content-between">
+          <small class="text-muted">{{ p.brand }}</small>
+          <small class="badge bg-light text-dark">{{ p.category }}</small>
+        </div>
+        <h6 class="product-title">{{ p.name }}</h6>
+        <div class="price-block">
+          {% if p.discount_amount > 0 %}
+            <div class="price-old">Rp {{ '{:,.0f}'.format(p.price).replace(',', '.') }}</div>
+          {% endif %}
+          <div class="price-new">Rp {{ '{:,.0f}'.format(p.final_price).replace(',', '.') }}</div>
+        </div>
+        {% if p.is_flash_active %}
+          <div class="flash-timer" data-flash-end="{{ p.flash_sale_end.isoformat() }}">Menghitung...</div>
+        {% endif %}
+        <div class="d-flex justify-content-between align-items-center mt-2">
+          <small class="text-muted">Stok: {{ p.stock }}</small>
+          <div class="d-flex gap-1">
+            <button class="btn btn-sm btn-primary add-cart" data-id="{{ p.id }}">
+              <i class="fas fa-cart-plus"></i>
+            </button>
+            <button class="btn btn-sm btn-danger btn-del" data-id="{{ p.id }}">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+    <div class="col-12 text-center text-muted py-5">
+      <i class="fas fa-box-open fa-3x mb-2"></i>
+      <p>Belum ada produk. Klik "Tambah Produk" untuk mulai.</p>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if pagination.pages > 1 %}
+<nav class="mt-4">
+  <ul class="pagination justify-content-center">
+    {% for i in range(1, pagination.pages + 1) %}
+      <li class="page-item {% if i == pagination.page %}active{% endif %}">
+        <a class="page-link" href="?page={{ i }}&q={{ q }}&sort={{ sort }}">{{ i }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+
+<!-- MODAL: TAMBAH PRODUK -->
+<div class="modal fade" id="addProductModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('products.add_product') }}" enctype="multipart/form-data" id="addProductForm">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fas fa-plus-circle"></i> Tambah Produk</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Nama Barang *</label>
+              <input type="text" name="name" class="form-control" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Brand *</label>
+              <input type="text" name="brand" class="form-control" list="brandList" required>
+              <datalist id="brandList">
+                <option>Samsung</option><option>Xiaomi</option><option>Asus</option>
+                <option>Apple</option><option>Lenovo</option><option>Logitech</option>
+              </datalist>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Kategori *</label>
+              <input type="text" name="category" class="form-control" list="catList" required>
+              <datalist id="catList">
+                <option>Elektronik</option><option>Laptop</option><option>Keyboard</option>
+                <option>Mouse</option><option>Monitor</option><option>Printer</option>
+                <option>Aksesoris</option>
+              </datalist>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Harga *</label>
+              <input type="number" name="price" class="form-control" min="1" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Diskon (%)</label>
+              <input type="number" name="discount_percent" class="form-control" min="0" max="100" value="0">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Diskon (Rp)</label>
+              <input type="number" name="discount_nominal" class="form-control" min="0" value="0">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Stok *</label>
+              <input type="number" name="stock" class="form-control" min="0" value="0" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label">Foto Produk</label>
+              <input type="file" name="image" class="form-control" accept="image/*">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label d-block">Flash Sale</label>
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="flash_sale" id="fsSwitch">
+                <label class="form-check-label" for="fsSwitch">Aktifkan</label>
+              </div>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Durasi FS (jam)</label>
+              <input type="number" name="flash_hours" class="form-control" min="0" value="0">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="reset" class="btn btn-secondary">Reset</button>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Struk {{ trx.invoice }}</title>
+  <style>
+    body { font-family: 'Courier New', monospace; max-width: 380px; margin: 20px auto; padding: 20px; }
+    h3 { text-align: center; margin: 0; }
+    .center { text-align: center; }
+    .row { display: flex; justify-content: space-between; }
+    hr { border-top: 1px dashed #000; }
+    .total { font-weight: bold; font-size: 1.1em; }
+    @media print { .no-print { display: none; } }
+  </style>
+</head>
+<body>
+  <h3>ElectroPOS</h3>
+  <div class="center small">Jl. Elektronik No. 1, Jakarta<br>Telp: 021-1234567</div>
+  <hr>
+  <div class="row"><span>Invoice</span><span>{{ trx.invoice }}</span></div>
+  <div class="row"><span>Tanggal</span><span>{{ trx.created_at.strftime('%d/%m/%Y %H:%M') }}</span></div>
+  <div class="row"><span>Customer</span><span>{{ trx.customer }}</span></div>
+  <hr>
+  {% for item in trx.items %}
+  <div>{{ item.product_name }}</div>
+  <div class="row"><span>{{ item.qty }} x Rp {{ '{:,.0f}'.format(item.price).replace(',', '.') }}</span>
+       <span>Rp {{ '{:,.0f}'.format(item.subtotal).replace(',', '.') }}</span></div>
+  {% endfor %}
+  <hr>
+  <div class="row"><span>Subtotal</span><span>Rp {{ '{:,.0f}'.format(trx.subtotal).replace(',', '.') }}</span></div>
+  <div class="row"><span>Diskon</span><span>-Rp {{ '{:,.0f}'.format(trx.discount).replace(',', '.') }}</span></div>
+  {% if trx.promo_discount > 0 %}
+  <div class="row"><span>Promo ({{ trx.promo_code }})</span><span>-Rp {{ '{:,.0f}'.format(trx.promo_discount).replace(',', '.') }}</span></div>
+  {% endif %}
+  <div class="row"><span>PPN 11%</span><span>Rp {{ '{:,.0f}'.format(trx.tax).replace(',', '.') }}</span></div>
+  <hr>
+  <div class="row total"><span>Grand Total</span><span>Rp {{ '{:,.0f}'.format(trx.grand_total).replace(',', '.') }}</span></div>
+  <div class="row"><span>Pembayaran</span><span>{{ trx.payment_method }}</span></div>
+  {% if trx.installment > 1 %}
+  <div class="row"><span>Cicilan {{ trx.installment }}x</span><span>Rp {{ '{:,.0f}'.format(trx.installment_per_month).replace(',', '.') }}/bln</span></div>
+  {% endif %}
+  <hr>
+  <div class="center small">Terima kasih atas kunjungan Anda!</div>
+  <div class="center small">Barang yang sudah dibeli tidak dapat dikembalikan</div>
+  <div class="center mt-3 no-print">
+    <button onclick="window.print()">Cetak</button>
+    <a href="{{ url_for('transactions.history') }}">Kembali</a>
+  </div>
+</body>
+</html>

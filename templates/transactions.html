@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}Transaksi - ElectroPOS{% endblock %}
+{% block page_title %}Riwayat Transaksi{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <form class="d-flex gap-2">
+    <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm"
+           placeholder="Cari invoice...">
+    <button class="btn btn-sm btn-primary"><i class="fas fa-search"></i></button>
+  </form>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('transactions.export_csv') }}" class="btn btn-sm btn-outline-success">
+      <i class="fas fa-file-csv"></i> CSV
+    </a>
+    <a href="{{ url_for('transactions.export_excel') }}" class="btn btn-sm btn-outline-success">
+      <i class="fas fa-file-excel"></i> Excel
+    </a>
+    <button class="btn btn-sm btn-outline-danger" onclick="window.print()">
+      <i class="fas fa-file-pdf"></i> PDF
+    </button>
+  </div>
+</div>
+
+<div class="card panel">
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr><th>Invoice</th><th>Tanggal</th><th>Customer</th><th>Total</th>
+              <th>Pembayaran</th><th>Cicilan</th><th>Aksi</th></tr>
+        </thead>
+        <tbody>
+          {% for t in transactions %}
+          <tr>
+            <td><code>{{ t.invoice }}</code></td>
+            <td>{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+            <td>{{ t.customer }}</td>
+            <td>Rp {{ '{:,.0f}'.format(t.grand_total).replace(',', '.') }}</td>
+            <td><span class="badge bg-secondary">{{ t.payment_method }}</span></td>
+            <td>{{ t.installment }}x</td>
+            <td>
+              <a href="{{ url_for('transactions.receipt', tid=t.id) }}"
+                 class="btn btn-sm btn-outline-primary">
+                <i class="fas fa-print"></i>
+              </a>
+            </td>
+          </tr>
+          {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-4">Belum ada transaksi</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+{% if pagination.pages > 1 %}
+<nav class="mt-4">
+  <ul class="pagination justify-content-center">
+    {% for i in range(1, pagination.pages + 1) %}
+      <li class="page-item {% if i == pagination.page %}active{% endif %}">
+        <a class="page-link" href="?page={{ i }}&q={{ q }}">{{ i }}</a>
+      </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

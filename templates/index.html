@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard - ElectroPOS{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3 col-6">
+    <div class="stat-card stat-primary">
+      <div class="stat-icon"><i class="fas fa-boxes-stacked"></i></div>
+      <div>
+        <div class="stat-label">Total Produk</div>
+        <div class="stat-value">{{ total_products }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card stat-success">
+      <div class="stat-icon"><i class="fas fa-receipt"></i></div>
+      <div>
+        <div class="stat-label">Transaksi</div>
+        <div class="stat-value">{{ total_transactions }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card stat-warning">
+      <div class="stat-icon"><i class="fas fa-money-bill-wave"></i></div>
+      <div>
+        <div class="stat-label">Pendapatan</div>
+        <div class="stat-value">Rp {{ '{:,.0f}'.format(total_revenue).replace(',', '.') }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-3 col-6">
+    <div class="stat-card stat-danger">
+      <div class="stat-icon"><i class="fas fa-cubes"></i></div>
+      <div>
+        <div class="stat-label">Item Terjual</div>
+        <div class="stat-value">{{ total_items_sold }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card panel">
+      <div class="card-header"><i class="fas fa-chart-line"></i> Grafik Penjualan 7 Hari</div>
+      <div class="card-body">
+        <canvas id="salesChart" height="110"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card panel">
+      <div class="card-header"><i class="fas fa-fire"></i> Produk Terlaris</div>
+      <div class="card-body">
+        {% if top_products %}
+          <ul class="top-products">
+            {% for name, sold in top_products %}
+              <li>
+                <span class="rank">{{ loop.index }}</span>
+                <span class="name">{{ name }}</span>
+                <span class="badge bg-primary">{{ sold }} terjual</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted mb-0">Belum ada penjualan.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card panel mt-3">
+  <div class="card-header"><i class="fas fa-clock-rotate-left"></i> Transaksi Terbaru</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr><th>Invoice</th><th>Customer</th><th>Total</th><th>Pembayaran</th><th>Tanggal</th></tr>
+        </thead>
+        <tbody>
+          {% for t in recent %}
+            <tr>
+              <td><code>{{ t.invoice }}</code></td>
+              <td>{{ t.customer }}</td>
+              <td>Rp {{ '{:,.0f}'.format(t.grand_total).replace(',', '.') }}</td>
+              <td><span class="badge bg-secondary">{{ t.payment_method }}</span></td>
+              <td>{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+            </tr>
+          {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">Belum ada transaksi</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ctx = document.getElementById('salesChart');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: {{ chart_labels|tojson }},
+      datasets: [{
+        label: 'Penjualan (Rp)',
+        data: {{ chart_data|tojson }},
+        borderColor: '#2563EB',
+        backgroundColor: 'rgba(37,99,235,0.15)',
+        fill: true,
+        tension: 0.35,
+        pointRadius: 5,
+        pointBackgroundColor: '#2563EB'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true } }
+    }
+  });
+</script>
+{% endblock %}

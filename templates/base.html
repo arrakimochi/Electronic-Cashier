@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Electronic POS{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <script>
+    // Terapkan tema sebelum render untuk menghindari kedip
+    (function() {
+      const t = localStorage.getItem('theme') || 'light';
+      document.documentElement.setAttribute('data-bs-theme', t);
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-wrapper">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <i class="fas fa-cash-register"></i>
+        <span>ElectroPOS</span>
+      </div>
+      <nav class="sidebar-nav">
+        <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+          <i class="fas fa-gauge-high"></i><span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('products.list_products') }}" class="nav-item {% if 'products.' in request.endpoint %}active{% endif %}">
+          <i class="fas fa-boxes-stacked"></i><span>Produk</span>
+        </a>
+        <a href="{{ url_for('transactions.checkout') }}" class="nav-item {% if 'checkout' in request.endpoint %}active{% endif %}">
+          <i class="fas fa-cart-shopping"></i><span>Kasir</span>
+        </a>
+        <a href="{{ url_for('transactions.history') }}" class="nav-item {% if 'transactions.history' in request.endpoint %}active{% endif %}">
+          <i class="fas fa-receipt"></i><span>Transaksi</span>
+        </a>
+        <a href="{{ url_for('products.testimonial') }}" class="nav-item {% if 'testimonial' in request.endpoint %}active{% endif %}">
+          <i class="fas fa-star"></i><span>Testimoni</span>
+        </a>
+        <a href="{{ url_for('auth.logout') }}" class="nav-item text-danger">
+          <i class="fas fa-right-from-bracket"></i><span>Logout</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-content">
+      <!-- NAVBAR -->
+      <header class="topbar">
+        <button class="btn btn-sm btn-icon" id="toggleSidebar"><i class="fas fa-bars"></i></button>
+        <div class="topbar-title">{% block page_title %}Dashboard{% endblock %}</div>
+        <div class="ms-auto d-flex align-items-center gap-3">
+          <span class="clock" id="clock"></span>
+          <button class="btn btn-sm btn-icon" id="themeToggle"><i class="fas fa-moon"></i></button>
+          <button class="btn btn-sm btn-icon btn-danger-soft" id="exitBtn">
+            <i class="fas fa-power-off"></i>
+          </button>
+          <div class="dropdown">
+            <button class="user-chip" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="fas fa-user-circle"></i>
+              <span>{{ session.get('admin_name', 'Admin') }}</span>
+              <i class="fas fa-chevron-down" style="font-size:0.7rem;opacity:0.7;"></i>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow">
+              <li>
+                <h6 class="dropdown-header">
+                  <i class="fas fa-user-shield"></i> {{ session.get('admin_name', 'Admin') }}
+                </h6>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <a class="dropdown-item" href="{{ url_for('dashboard.index') }}">
+                  <i class="fas fa-gauge-high text-primary"></i> Dashboard
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{{ url_for('transactions.history') }}">
+                  <i class="fas fa-receipt text-success"></i> Riwayat Transaksi
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="{{ url_for('products.testimonial') }}">
+                  <i class="fas fa-star text-warning"></i> Testimoni
+                </a>
+              </li>
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}">
+                  <i class="fas fa-right-from-bracket"></i> Logout
+                </a>
+              </li>
+            </ul>
+          </div>
+      </header>
+
+      <!-- CONTENT -->
+      <main class="content-area animate__animated animate__fadeIn">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, msg in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show">
+                {{ msg }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- CHATBOT -->
+  <button class="chatbot-toggle" id="chatbotToggle">
+    <i class="fas fa-robot"></i>
+  </button>
+  <div class="chatbot-panel" id="chatbotPanel">
+    <div class="chatbot-header">
+      <i class="fas fa-robot"></i> Asisten ElectroPOS
+      <button class="btn-close btn-close-white ms-auto" id="chatbotClose"></button>
+    </div>
+    <div class="chatbot-body" id="chatbotBody">
+      <div class="chat-msg bot">Halo! Saya asisten ElectroPOS. Ada yang bisa saya bantu? Coba tanya: cara membeli, promo, flash sale, pembayaran, info toko.</div>
+    </div>
+    <form class="chatbot-input" id="chatbotForm">
+      <input type="text" id="chatbotInput" placeholder="Tulis pesan..." autocomplete="off">
+      <button type="submit"><i class="fas fa-paper-plane"></i></button>
+    </form>
+  </div>
+  <!-- 1. Bootstrap JS (WAJIB paling atas) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- 2. SweetAlert2 (untuk popup konfirmasi) -->
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <!-- 3. Chart.js (untuk grafik dashboard) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- 4. Script utama (theme, clock, cart, dll) -->
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+
+  <!-- 5. Script chatbot (WAJIB setelah script.js) -->
+  <script src="{{ url_for('static', filename='js/chatbot.js') }}"></script>
+
+  <!-- 6. Block scripts khusus per halaman (biarkan ini paling bawah) -->
+  {% block scripts %}{% endblock %}
+
+</body>
+</html>
